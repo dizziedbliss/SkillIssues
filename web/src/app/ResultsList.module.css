@@ -1,0 +1,78 @@
+/* A list of issues while it loads: placeholders shaped like the cards, or the old cards dimmed under a moving line. */
+
+.stale {
+  opacity: 0.55;
+  transition: opacity var(--fast) var(--ease);
+}
+
+.card {
+  display: grid;
+  gap: 0.75rem;
+  padding: clamp(1.25rem, 2.5vw, 1.75rem) clamp(0rem, 2vw, 2rem);
+  border-bottom: var(--border-width) var(--border-style) var(--rule);
+}
+
+.bar {
+  height: 0.9rem;
+  border-radius: var(--radius-small);
+  background: var(--chip-strong);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.title {
+  width: min(34rem, 85%);
+  height: 1.35rem;
+}
+
+.repo {
+  width: min(14rem, 45%);
+}
+
+.chips {
+  width: min(20rem, 65%);
+}
+
+.progress {
+  height: 2px;
+  overflow: hidden;
+  background: var(--rule);
+}
+
+.progress::after {
+  content: "";
+  display: block;
+  width: 35%;
+  height: 100%;
+  background: var(--colors-accent);
+  animation: slide 1.1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes slide {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 290% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stale {
+    transition: none;
+  }
+
+  .bar,
+  .progress::after {
+    animation: none;
+  }
+
+  .progress::after {
+    width: 100%;
+  }
+}

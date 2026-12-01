@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { useT } from "../../i18n";
 import { IssueCard } from "../IssueCard";
+import { ResultsList, waitingFor } from "../ResultsList";
 import { FilterPanel } from "../explore/FilterPanel";
 import { Pager } from "../explore/Pager";
 import { readQuery, toFilters, writeQuery, type CatalogQuery } from "../explore/query";
@@ -46,14 +47,18 @@ export function SearchPage() {
     if (wantsFilters) setFiltersOpen(true);
   }, [wantsFilters, location.key]);
 
+  // The search, kind and filters: everything but the page (ResultsList).
+  const listKey = JSON.stringify([query.search, kind?.key ?? "", filters]);
   const results = useQuery({
     queryKey: ["searchPage", query.search, kind?.key ?? "", filters, page],
-    queryFn: ({ signal }) =>
-      api.search(
+    queryFn: async ({ signal }) => ({
+      key: listKey,
+      issues: await api.search(
         query.search,
         kind ? { ...filters, sort: undefined, category: kind.key, limit: PAGE_SIZE, page } : { ...filters, sort: undefined, limit: PER_KIND * CATEGORIES.length },
         { signal },
       ),
+    }),
     enabled: query.search.length > 0,
     placeholderData: keepPreviousData,
   });
@@ -70,7 +75,8 @@ export function SearchPage() {
     update({ search: draft.trim() });
   }
 
-  const data = results.data ?? [];
+  const data = results.data?.issues ?? [];
+  const waiting = waitingFor(results, results.data?.key === listKey);
 
   return (
     <div className={es.explore}>
@@ -116,20 +122,18 @@ export function SearchPage() {
           <button type="button" onClick={() => void results.refetch()}>{t("explore.retry")}</button>
         </p>
       )}
-      {query.search && results.isPending && <p className={s.note}>{t("explore.loading")}</p>}
-
       {query.search && kind && (
         <section className={s.kind} aria-labelledby="kind-title">
           <div className={s.kindHead}>
             <h2 id="kind-title" className={s.heading}>{t("search.page.in", { kind: t(kind.label), term: query.search })}</h2>
             <Link to={searchURL(query.search)} className={s.back}>{t("search.page.all")}</Link>
           </div>
-          {results.isSuccess && data.length === 0 && <p className={s.note}>{t("search.page.none")}</p>}
-          <div className={results.isPlaceholderData ? es.stale : undefined}>
+          {waiting === null && results.isSuccess && data.length === 0 && <p className={s.note}>{t("search.page.none")}</p>}
+          <ResultsList waiting={results.error ? null : waiting}>
             {data.map((i) => (
               <IssueCard key={i.id} issue={i} />
             ))}
-          </div>
+          </ResultsList>
           {(page > 1 || data.length === PAGE_SIZE) && (
             <Pager
               index={page - 1}
@@ -148,26 +152,31 @@ export function SearchPage() {
       )}
 
       {query.search && !kind && <PersonResult term={query.search} />}
-      {query.search && !kind && results.isSuccess && (
-        <>
-          <h2 className={`${s.heading} ${s.resultsTitle}`}>{t("search.page.results", { term: query.search })}</h2>
-          {data.length === 0 && <p className={s.note}>{t("explore.emptySearch")}</p>}
-          {CATEGORIES.map((c) => {
-            const issues = data.filter((i) => i.match_category === c.key).slice(0, PER_KIND);
-            if (!issues.length) return null;
-            return (
-              <section key={c.key} className={s.kind} aria-label={t(c.label)}>
-                <div className={s.kindHead}>
-                  <h3 className={s.kindTitle}>{t(c.label)}</h3>
-                  <Link to={searchURL(query.search, c.key)} className={s.more}>{t("search.viewMore")}</Link>
-                </div>
-                {issues.map((i) => (
-                  <IssueCard key={i.id} issue={i} />
-                ))}
-              </section>
-            );
-          })}
-        </>
+      {query.search && !kind && (
+        // Always mounted: it announces the loading, and keeps the old results while new ones are on the way.
+        <ResultsList waiting={results.error ? null : waiting}>
+          {results.isSuccess && (
+            <>
+              <h2 className={`${s.heading} ${s.resultsTitle}`}>{t("search.page.results", { term: query.search })}</h2>
+              {waiting === null && data.length === 0 && <p className={s.note}>{t("explore.emptySearch")}</p>}
+              {CATEGORIES.map((c) => {
+                const issues = data.filter((i) => i.match_category === c.key).slice(0, PER_KIND);
+                if (!issues.length) return null;
+                return (
+                  <section key={c.key} className={s.kind} aria-label={t(c.label)}>
+                    <div className={s.kindHead}>
+                      <h3 className={s.kindTitle}>{t(c.label)}</h3>
+                      <Link to={searchURL(query.search, c.key)} className={s.more}>{t("search.viewMore")}</Link>
+                    </div>
+                    {issues.map((i) => (
+                      <IssueCard key={i.id} issue={i} />
+                    ))}
+                  </section>
+                );
+              })}
+            </>
+          )}
+        </ResultsList>
       )}
     </div>
   );

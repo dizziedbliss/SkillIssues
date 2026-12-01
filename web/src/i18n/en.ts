@@ -407,7 +407,9 @@ export const en = {
   "issue.back": "Back to Explore",
   "issue.openGitHub": "Open on GitHub",
   "issue.desktop": "Work on it in the desktop app",
-  "desktop.notOpened": "The desktop app didn’t open. Don’t have it yet?",
+  "desktop.opening": "Opening the desktop app…",
+  "desktop.notOpened": "Didn’t open? Install the desktop app.",
+  "desktop.what": "It forks the repository, makes your branch and opens the pull request you write.",
   "desktop.download": "Download the desktop app",
   "desktop.github": "Or carry on, on GitHub",
   // ---- the desktop app: only shown inside it ----

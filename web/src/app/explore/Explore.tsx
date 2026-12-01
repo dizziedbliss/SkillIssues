@@ -8,6 +8,7 @@ import { useT } from "../../i18n";
 import { useSession } from "../session";
 import { useSearchOverlay } from "../search/context";
 import { IssueCard } from "../IssueCard";
+import { ResultsList } from "../ResultsList";
 import { CrossIcon } from "../icons";
 import { SearchBar } from "./SearchBar";
 import { FilterPanel } from "./FilterPanel";
@@ -166,22 +167,21 @@ export function Explore() {
 
       {query.search && <h2 className={s.resultsFor}>{t("explore.results", { term: query.search })}</h2>}
 
-      <div className={s.results} aria-busy={catalog.isFetching}>
+      <div className={s.results}>
         {catalog.error && (
           <p className={s.error} role="alert">
             {catalog.error.message}{" "}
             <button type="button" onClick={() => void catalog.refetch()}>{t("explore.retry")}</button>
           </p>
         )}
-        {!catalog.error && (catalog.isPending || !settled) && <p className={s.quiet}>{t("explore.loading")}</p>}
-        {!catalog.error && catalog.isSuccess && issues.length === 0 && (
+        {!catalog.error && catalog.waiting === null && catalog.isSuccess && issues.length === 0 && (
           <p className={s.quiet}>{query.search ? t("explore.emptySearch") : t("explore.empty")}</p>
         )}
-        <div className={catalog.isPlaceholderData ? s.stale : undefined}>
+        <ResultsList waiting={catalog.error ? null : catalog.waiting}>
           {issues.map((it, i) => (
             <IssueCard key={it.id} issue={it} index={i} />
           ))}
-        </div>
+        </ResultsList>
       </div>
 
       {(catalog.pages > 1 || catalog.index > 0) && (

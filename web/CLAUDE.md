@@ -85,6 +85,11 @@ npm run build          # before a PR: tsc -b, the client and SSR builds, then pr
 
 ## Gotchas
 
+- **A page can't tell whether `skillissues://` opened anything.** The system's "no app for this" dialog
+  blurs the page just as the app does, so `DesktopButton` never cancels its offer on blur.
+- **A list of issue cards loads through `app/ResultsList.tsx`.** Under `keepPreviousData` the old data
+  counts as success: check what is waiting before showing an empty state.
+
 - A mutation that sends the session cookie must carry `Content-Type: application/json`, even a DELETE:
   the API's CSRF check answers 415 otherwise. In `packages/client` that means `body: {}` on a DELETE. A
   DELETE without one once broke "give up this path" and releasing a claim.

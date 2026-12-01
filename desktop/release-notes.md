@@ -13,6 +13,11 @@ before the tag.
 
 ## [Unreleased]
 
+### Fixed
+
+- Changing the filters, sort or page in Explore and search shows that new results are loading, and no
+  longer flashes "No open issues match" while they load.
+
 ## [1.6.0] - 2026-10-29
 
 ### Changed
