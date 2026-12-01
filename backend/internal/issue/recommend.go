@@ -44,6 +44,7 @@ func (s *Service) recommendationCandidates(ctx context.Context, base Filters, la
 	seen := map[int]bool{}
 	for _, f := range tries {
 		f.Sort = SortShuffle
+		f.HideNotActionable = base.HideNotActionable
 		f.RareLanguageBelow, f.LanguageCountTTL = base.RareLanguageBelow, base.LanguageCountTTL
 		f.RareProbe, f.ShuffleWalkMaxRepos, f.ShuffleWalkBudget = base.RareProbe, base.ShuffleWalkMaxRepos, base.ShuffleWalkBudget
 		var after *Cursor

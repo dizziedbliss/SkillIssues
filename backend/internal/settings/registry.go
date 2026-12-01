@@ -101,6 +101,7 @@ const (
 	ForYouExposureDays      Key = "api.foryou.exposure_days"
 	ForYouExposureHalf      Key = "api.foryou.exposure_half"
 	ForYouChunkTTLSeconds   Key = "api.foryou.chunk_ttl_seconds"
+	ForYouQuietDays         Key = "api.foryou.quiet_days"
 
 	// ThemesMaxPerUser and ThemesMaxBytes bound what an account stores as
 	// themes (internal/theme).
@@ -127,6 +128,7 @@ const (
 	IssuesRareProbeMs         Key = "api.issues.rare_probe_ms"
 	IssuesShuffleWalkMaxRepos Key = "api.issues.shuffle_walk_max_repos"
 	IssuesShuffleWalkBudgetMs Key = "api.issues.shuffle_walk_budget_ms"
+	IssuesHideNotActionable   Key = "api.issues.hide_not_actionable"
 
 	// ProfileBioMaxChars, ProfileMaxLanguages and ProfileMaxInterests bound
 	// what PUT /profile stores; past them it is refused, not trimmed.
@@ -306,6 +308,7 @@ const (
 	// trigger-written deltas are folded in, how often the totals are recounted
 	// exactly, and how many recent commits the activity list keeps.
 	IngestStatsRollupSeconds  Key = "ingest.stats.rollup_seconds"
+	IngestTriageBatchSize     Key = "ingest.triage.batch_size"
 	IngestStatsRecountSeconds Key = "ingest.stats.recount_seconds"
 	IngestStatsActivityRows   Key = "ingest.stats.activity_rows"
 
@@ -512,9 +515,11 @@ var Registry = map[Key]Spec{
 	ForYouExposureDays:            intSpec(7, 1, 30, "Days of serves the For you feed counts against an issue."),
 	ForYouExposureHalf:            intSpec(20, 0, 100000, "Serves in that window at which an issue's Need halves. 0 ignores serves."),
 	ForYouChunkTTLSeconds:         intSpec(1800, 0, 86400, "How long a drawn For you chunk is kept in Redis, so paging doesn't redraw it. 0 draws every time."),
+	ForYouQuietDays:               intSpec(180, 30, 1095, "An issue not updated for this many days goes below the fresher ones of its For you chunk."),
 	IssuesLanguageCountTTLSeconds: intSpec(600, 0, 86400, "How long a language's counted open issues are reused when deciding how to browse it. 0 counts on every request."),
 	IssuesRareProbeMs:             intSpec(500, 0, 10000, "How long counting a combination of filters may take when deciding how to browse it; one that takes longer is read in index order. 0 does not bound it."),
 	IssuesShuffleWalkBudgetMs:     intSpec(2000, 0, 9000, "How long one page of the shuffled feed may look for matches before it is returned short, with a cursor to continue from. 0 does not bound it."),
+	IssuesHideNotActionable:       boolSpec(false, "Leave pinned posts, announcements, roadmap and tracking issues and closed-out ones out of every issue list."),
 	ProfileBioMaxChars:            intSpec(280, 0, 2000, "The longest bio a profile may hold, in characters."),
 	ProfileMaxLanguages:           intSpec(12, 1, 100, "The most preferred languages a profile may list."),
 	ProfileMaxInterests:           intSpec(12, 1, 100, "The most interests a profile may list."),
@@ -589,6 +594,7 @@ var Registry = map[Key]Spec{
 	IngestCatalogFacetsRefreshSeconds:         intSpec(86400, 3600, 2592000, "How often the filter dropdowns' values and counts (catalog_facets) are recomputed."),
 	IngestCatalogFacetsMaxValues:              intSpec(300, 10, 5000, "Values kept per filter (labels, topics, tech, languages), the most common first."),
 	IngestStatsRollupSeconds:                  intSpec(5, 1, 3600, "How often ingestd folds the issue-change deltas into the live catalog counts behind GET /stats."),
+	IngestTriageBatchSize:                     intSpec(5000, 100, 50000, "Stored issues ingestd re-reads per cycle after the triage rules change."),
 	IngestStatsRecountSeconds:                 intSpec(3600, 60, 86400, "How often ingestd recounts open issues and eligible repositories exactly, correcting any drift in the live counts."),
 	IngestStatsActivityRows:                   intSpec(50, 0, 1000, "How many recent crawl and archive commits GET /stats lists as activity."),
 	IssuesFilterMaxValues:                     intSpec(20, 1, 100, "Most values one GET /issues filter may name; more is a 400."),

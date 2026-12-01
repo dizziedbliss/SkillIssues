@@ -126,6 +126,38 @@ func TestDrawForYou(t *testing.T) {
 	}
 }
 
+// A quiet issue goes below the fresh ones of its chunk however well it
+// scores, and the line between them doesn't move during a day.
+func TestDrawForYouSinksQuietIssues(t *testing.T) {
+	day := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	items := []Issue{
+		// Quiet, but quick to take: no discussion.
+		{ID: 1, updated: day.AddDate(-3, 0, 0), created: day.AddDate(-3, 0, 0)},
+		// Fresh, but a long discussion scores it low.
+		{ID: 2, Comments: 80, updated: day.AddDate(0, 0, -3), created: day},
+		// Updated exactly at the line: not quiet, at any hour of the day.
+		{ID: 3, Comments: 80, updated: day.AddDate(0, 0, -180), created: day},
+		// Unknown is not a negative.
+		{ID: 4, Comments: 80},
+	}
+	order := func(quietDays int, now time.Time) []int {
+		r := &ForYouRules{WeightFit: 1, WeightDoable: 1, WeightNeed: 1, Now: now, QuietDays: quietDays}
+		var out []int
+		for _, it := range drawForYou(items, &ForYouViewer{}, r, 1, nil) {
+			out = append(out, it.ID)
+		}
+		return out
+	}
+	if got := order(0, day); got[0] != 1 {
+		t.Fatalf("without the line, issue 1 should lead: %v", got)
+	}
+	for _, now := range []time.Time{day, day.Add(23 * time.Hour)} {
+		if got := order(180, now); got[len(got)-1] != 1 {
+			t.Errorf("at %v the quiet issue isn't last: %v", now, got)
+		}
+	}
+}
+
 // memStore is a ForYouStore in memory. Like cache.ForYou, it reads the serves
 // of earlier days and only records today's.
 type memStore struct {

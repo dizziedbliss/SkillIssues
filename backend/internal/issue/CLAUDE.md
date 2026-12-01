@@ -69,6 +69,21 @@ go test ./internal/issue/ -run TestInterleave  # one test
   repositories at a time (`repository_id = ANY(batch)`), and gives up walking after
   `api.issues.shuffle_walk_max_repos` repositories or `api.issues.shuffle_walk_budget_ms`.
 
+## Posts that aren't tasks
+
+- `issues.not_actionable` is `sync.Triage`'s answer, written by ingest. With
+  `api.issues.hide_not_actionable`, `issueConds` drops them **in SQL**: the shuffled feeds take one issue
+  per repository, so dropping one afterwards would lose the repository. It stays out of `hasFilters`.
+- **Every place that builds `Filters` for a list sets `HideNotActionable`** (`parseIssueFilters`,
+  `catalogBase` for paths and recommendations; `recommendationCandidates` copies it into its tries), and it is in the
+  catalog's and For you's cache keys (cached recommendations keep the old answer for
+  `api.cache.recommendations_ttl_seconds`). `GET /issues/{id}` never hides.
+- **Before switching it on**, check that `pg_stats` has `issues.not_actionable` (00067 analyses it) and run
+  `EXPLAIN (ANALYZE, BUFFERS)` on the default page, a filtered page and the shuffle walk on production.
+- For you draws issues quiet for `api.foryou.quiet_days` (from the start of the UTC day) after the fresh
+  ones of their chunk. Keep the default equal to `QUIET_DAYS` in `BeginnerCheck.tsx` and
+  `/docs/good-first-issues`.
+
 ## Hidden and claimed issues
 
 Reported-and-hidden targets and claimed issues are held in memory by go-api and dropped at

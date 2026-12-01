@@ -14,6 +14,7 @@ import (
 	"github.com/dizziedbliss/skillissues/internal/httpx"
 	"github.com/dizziedbliss/skillissues/internal/metrics"
 	"github.com/dizziedbliss/skillissues/internal/settings"
+	issuesync "github.com/dizziedbliss/skillissues/internal/sync"
 	"github.com/dizziedbliss/skillissues/internal/worker"
 	"github.com/dizziedbliss/skillissues/internal/xp"
 	"github.com/google/uuid"
@@ -58,7 +59,10 @@ type Coordinator struct {
 	lastClosedPrune      time.Time
 	lastExcludedPrune    time.Time
 	lastArchiveSeed      time.Time
-	lastBodyPrune        time.Time
+	// triageDone is set once every stored issue has been read by this
+	// binary's triage rules; the backfill (triage.go) then stops asking.
+	triageDone    bool
+	lastBodyPrune time.Time
 
 	// catalogBusy is set while a catalog job (catalog.go) runs in the
 	// background: the facets count takes a minute and must not hold up the
@@ -181,6 +185,7 @@ func (c *Coordinator) cycle() {
 	c.pruneIssueBodies(snap)
 	c.runCatalogJobs(snap)
 	c.runStatsRollup(snap)
+	c.runTriageBackfill(snap)
 	publishPoolStats(c.initialPool)
 	publishPoolStats(c.deepPool)
 	publishPoolStats(c.discoveryPool)
@@ -747,6 +752,26 @@ func (c *Coordinator) runCatalogJobs(snap *settings.Snapshot) {
 			}
 		}()
 		return
+	}
+}
+
+// runTriageBackfill applies the current triage rules to one batch of stored
+// issues. It runs whatever the disk guard says: it adds no rows.
+func (c *Coordinator) runTriageBackfill(snap *settings.Snapshot) {
+	if c.triageDone {
+		return
+	}
+	batch, err := RetriageBatch(c.ctx, c.pool, issuesync.TriageVersion, snap.Int(settings.IngestTriageBatchSize))
+	if err != nil {
+		if c.ctx.Err() == nil {
+			metrics.IngestCycleErrors.WithLabelValues("triage").Inc()
+			slog.Error("triage backfill failed", "error", err)
+		}
+		return
+	}
+	if batch.Done {
+		c.triageDone = true
+		slog.Info("every stored issue is triaged", "version", issuesync.TriageVersion)
 	}
 }
 

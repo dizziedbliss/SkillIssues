@@ -105,6 +105,7 @@ func (f Filters) hasFilters() bool {
 	// Unassigned is left out on purpose: nearly every issue passes it, so it
 	// never makes a page rare, and counting for it would cost every default
 	// page a probe. It is applied while walking the order indexes.
+	// HideNotActionable is left out for the same reason.
 }
 
 // onlyLanguages reports whether the languages filter is the only filter, the
@@ -140,6 +141,12 @@ func (f Filters) issueConds(arg func(any) string) string {
 	if f.Unassigned {
 		// NULL (not read yet) counts as unassigned: unknown is not a negative.
 		b.WriteString(" AND COALESCE(i.assignees, 0) = 0")
+	}
+	if f.HideNotActionable {
+		// In the query, not dropped afterwards: the shuffled feeds take one
+		// issue per repository, so dropping it later would lose the
+		// repository instead of showing its next issue.
+		b.WriteString(" AND i.not_actionable IS NULL")
 	}
 	return b.String()
 }

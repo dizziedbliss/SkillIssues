@@ -80,10 +80,19 @@ export function BeginnerCheck({
       ? { state: "pass", text: t("check.calm") }
       : { state: "warn", text: t("check.busy", { count: comments }) },
   ];
+  if (issue.not_actionable) {
+    checks.unshift({ state: "warn", text: t(`check.notActionable.${issue.not_actionable}` as MessageKey) });
+  }
   if (live?.closed) checks.unshift({ state: "warn", text: t("check.closed") });
 
   const warnings = checks.filter((c) => c.state === "warn").length;
-  const verdict: MessageKey = live?.closed ? "check.verdictClosed" : warnings === 0 ? "check.verdictGood" : "check.verdictCheck";
+  const verdict: MessageKey = live?.closed
+    ? "check.verdictClosed"
+    : issue.not_actionable
+      ? "check.verdictNotTask"
+      : warnings === 0
+        ? "check.verdictGood"
+        : "check.verdictCheck";
 
   return (
     <section className={s.check} aria-labelledby="check-title" data-ui="beginner-check">

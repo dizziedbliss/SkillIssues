@@ -187,10 +187,10 @@ func (h *handlers) listIssues(w http.ResponseWriter, r *http.Request) {
 	}
 	if isDefaultHot {
 		key = "hot"
-		get = func() []byte { return h.cache.GetHotIssues(r.Context()) }
+		get = func() []byte { return h.cache.GetHotIssues(r.Context(), f.HideNotActionable) }
 		set = func(data []byte) {
 			if ttl := cfg.Seconds(settings.CacheHotIssuesTTLSeconds); ttl > 0 {
-				h.cache.SetHotIssues(r.Context(), data, ttl)
+				h.cache.SetHotIssues(r.Context(), f.HideNotActionable, data, ttl)
 			}
 		}
 	}
@@ -499,7 +499,7 @@ func respondBodyQueued(w http.ResponseWriter, reason string) {
 // Anything malformed is an error for a 400, never silently dropped.
 func parseIssueFilters(q url.Values, cfg *settings.Snapshot) (issue.Filters, error) {
 	maxValues := cfg.Int(settings.IssuesFilterMaxValues)
-	var f issue.Filters
+	f := issue.Filters{HideNotActionable: cfg.Bool(settings.IssuesHideNotActionable)}
 	var err error
 	if f.Difficulties, err = issue.ParseDifficulties(q.Get("difficulty"), maxValues); err != nil {
 		return f, err
@@ -574,6 +574,7 @@ func issueCacheKey(f issue.Filters, cursorMode bool, cursor string) string {
 		"d=" + list(f.Difficulties), "lang=" + list(f.Languages), "labels=" + list(f.Labels),
 		"topics=" + list(f.Topics), "tech=" + list(f.Tech),
 		"repo=" + list(f.Repos), "owner=" + list(f.Owners), "unassigned=" + strconv.FormatBool(f.Unassigned),
+		"hide=" + strconv.FormatBool(f.HideNotActionable),
 		"cmin=" + bound(f.CommentsMin), "cmax=" + bound(f.CommentsMax),
 		"limit=" + strconv.Itoa(f.Limit), "page=" + strconv.Itoa(f.Page),
 		"cursor_mode=" + strconv.FormatBool(cursorMode), "cursor=" + cursor,
@@ -612,6 +613,7 @@ func (h *handlers) forYouPage(ctx context.Context, userID int, f issue.Filters, 
 		WeightDoable: percent(settings.ForYouWeightDoable),
 		WeightNeed:   percent(settings.ForYouWeightNeed),
 		ExposureHalf: float64(cfg.Int(settings.ForYouExposureHalf)),
+		QuietDays:    cfg.Int(settings.ForYouQuietDays),
 		ChunkTTL:     cfg.Seconds(settings.ForYouChunkTTLSeconds),
 		Now:          time.Now(),
 	}

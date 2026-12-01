@@ -132,6 +132,9 @@ func (w *Worker) processJob(ctx context.Context, job Job) (string, error) {
 		if err := UpdateRepositoryStatsTx(ctx, tx, job.RepositoryID, *page.Stats); err != nil {
 			return "persist_error", err
 		}
+		if err := syncPinnedTx(ctx, tx, job.RepositoryID, page.Stats.Pinned); err != nil {
+			return "persist_error", err
+		}
 		if conflict, err = RecordRepositoryIDTx(ctx, tx, job.RepositoryID, page.Stats.DatabaseID); err != nil {
 			return "persist_error", err
 		}

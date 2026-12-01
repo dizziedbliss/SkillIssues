@@ -38,6 +38,10 @@ type GraphQLIssueNode struct {
 	Labels        []string  `json:"labels"`
 	// Assignees is how many people are assigned; nil when the source didn't say.
 	Assignees *int `json:"assignees,omitempty"`
+	// Pinned and SubIssues are GitHub's isPinned and sub-issue count; nil when
+	// the source didn't say (GH Archive events don't).
+	Pinned    *bool `json:"pinned,omitempty"`
+	SubIssues *int  `json:"sub_issues,omitempty"`
 }
 
 // RepositoryIssuesPage is one page of a repository's open issues and, when
@@ -81,6 +85,9 @@ type RepositoryStats struct {
 	// nil when it has none (or GitHub gave something other than a github.com
 	// page, which is never stored).
 	ContributingURL *string
+	// Pinned is the numbers of the repository's pinned issues (GitHub allows
+	// three); nil when GitHub didn't answer, empty when nothing is pinned.
+	Pinned []int
 	// Health is how the repository's latest merges went, when asked for.
 	Health *RepositoryHealth
 }
@@ -138,6 +145,8 @@ const repositoryIssuesQuery = `query RepositoryIssues($owner: String!, $name: St
                 author { login }
                 comments { totalCount }
                 assignees { totalCount }
+                isPinned
+                subIssuesSummary { total }
                 labels(first: 20) { nodes { name } }
             }
             pageInfo { hasNextPage endCursor }
@@ -154,6 +163,7 @@ const repositoryIssuesQuery = `query RepositoryIssues($owner: String!, $name: St
         isArchived @include(if: $withStats)
         pushedAt @include(if: $withStats)
         contributingGuidelines @include(if: $withStats) { url }
+        pinnedIssues(first: 3) @include(if: $withStats) { nodes { issue { number } } }
         mergedPulls: pullRequests(states: MERGED, last: $healthLast) @include(if: $withHealth) {
             nodes { authorAssociation createdAt mergedAt }
         }
@@ -226,6 +236,10 @@ func (c *Client) FetchRepositoryIssues(ctx context.Context, token, owner, name s
 						Assignees struct {
 							TotalCount int `json:"totalCount"`
 						} `json:"assignees"`
+						IsPinned         *bool `json:"isPinned"`
+						SubIssuesSummary *struct {
+							Total int `json:"total"`
+						} `json:"subIssuesSummary"`
 						Labels struct {
 							Nodes []struct {
 								Name string `json:"name"`
@@ -255,6 +269,13 @@ func (c *Client) FetchRepositoryIssues(ctx context.Context, token, owner, name s
 				Contributing *struct {
 					URL string `json:"url"`
 				} `json:"contributingGuidelines"`
+				PinnedIssues *struct {
+					Nodes []struct {
+						Issue struct {
+							Number int `json:"number"`
+						} `json:"issue"`
+					} `json:"nodes"`
+				} `json:"pinnedIssues"`
 				MergedPulls *struct {
 					Nodes []mergedPullNode `json:"nodes"`
 				} `json:"mergedPulls"`
@@ -300,6 +321,11 @@ func (c *Client) FetchRepositoryIssues(ctx context.Context, token, owner, name s
 			}
 		}
 
+		var subIssues *int
+		if n.SubIssuesSummary != nil {
+			subIssues = &n.SubIssuesSummary.Total
+		}
+
 		issues = append(issues, GraphQLIssueNode{
 			DatabaseID:    n.DatabaseID,
 			Number:        n.Number,
@@ -312,6 +338,8 @@ func (c *Client) FetchRepositoryIssues(ctx context.Context, token, owner, name s
 			CommentsCount: n.Comments.TotalCount,
 			Labels:        labelNames,
 			Assignees:     &n.Assignees.TotalCount,
+			Pinned:        n.IsPinned,
+			SubIssues:     subIssues,
 		})
 	}
 
@@ -340,6 +368,12 @@ func (c *Client) FetchRepositoryIssues(ctx context.Context, token, owner, name s
 		if repo.Contributing != nil && isGitHubPage(repo.Contributing.URL) {
 			u := repo.Contributing.URL
 			stats.ContributingURL = &u
+		}
+		if repo.PinnedIssues != nil {
+			stats.Pinned = []int{}
+			for _, n := range repo.PinnedIssues.Nodes {
+				stats.Pinned = append(stats.Pinned, n.Issue.Number)
+			}
 		}
 		if q.HealthSample > 0 && repo.MergedPulls != nil {
 			h, err := healthOf(repo.MergedPulls.Nodes)

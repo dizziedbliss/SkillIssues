@@ -111,7 +111,7 @@ func TestDownRedisIsSkippedUntilRetry(t *testing.T) {
 		if res := c.CheckRateLimit(ctx, "skipped", 1, time.Minute); !res.Allowed {
 			t.Fatalf("call %d did not fail open: %+v", i, res)
 		}
-		if c.GetHotIssues(ctx) != nil {
+		if c.GetHotIssues(ctx, false) != nil {
 			t.Fatalf("call %d returned data from a down Redis", i)
 		}
 		c.SetCachedSearch(ctx, "k", []byte("v"), time.Minute)

@@ -63,6 +63,7 @@ readable through the endpoint above and copied into backups.
 | `api.foryou.exposure_days` | 7 | 1–30 | Full UTC days before today whose serves count against an issue (today's count from tomorrow, so a draw is the same all day) |
 | `api.foryou.exposure_half` | 20 | 0–100000 | Serves in that window at which an issue's Need halves (0 ignores serves) |
 | `api.foryou.chunk_ttl_seconds` | 1800 | 0–86400 | How long a drawn chunk is kept in Redis (0 draws every time) |
+| `api.foryou.quiet_days` | 180 | 30–1095 | An issue not updated this long goes below the fresher ones of its For you chunk |
 | `api.themes.max_per_user` | 20 | 1–200 | Most themes one account may keep |
 | `api.themes.max_bytes` | 65536 | 1024–524288 | Largest theme (TOML + stylesheet) in bytes |
 | `api.bodies.fallback_misses_per_hour` | 30 | 0–10000 | Issue bodies one caller may have fetched from GitHub per hour through `GET /issues/{id}/body`; cached bodies do not count (0 = cache only) |
@@ -72,6 +73,7 @@ readable through the endpoint above and copied into backups.
 | `api.issues.rare_probe_ms` | 500 | 0–10000 | Time limit on counting a filter combination to choose how to read it; slower = read in index order |
 | `api.issues.shuffle_walk_max_repos` | 3000 | 0–1000000 | Repositories one shuffled-feed page walks before reading the rest from the matching issues |
 | `api.issues.shuffle_walk_budget_ms` | 2000 | 0–9000 | Time one shuffled-feed page may look before it is returned short, with a cursor to continue from |
+| `api.issues.hide_not_actionable` | false | | Leaves pinned posts, announcements, roadmap and tracking issues and closed-out ones out of every list |
 | `api.issues.language_count_ttl_seconds` | 600 | 0–86400 | How long each language's counted open issues are reused for that decision (0 = count every request) |
 
 ## Ingestion
@@ -116,6 +118,7 @@ readable through the endpoint above and copied into backups.
 | `ingest.catalog.facets_refresh_seconds` | 86400 | 3600–2592000 | How often the filter dropdowns' values and counts (`catalog_facets`) are recomputed |
 | `ingest.catalog.facets_max_values` | 300 | 10–5000 | Values kept per filter kind, most common first |
 | `ingest.stats.rollup_seconds` | 5 | 1–3600 | How often ingestd folds the issue-change deltas into the live counts |
+| `ingest.triage.batch_size` | 5000 | 100–50000 | Stored issues re-read per cycle after the triage rules change |
 | `ingest.stats.recount_seconds` | 3600 | 60–86400 | How often the open-issue and repository totals are recounted exactly |
 | `ingest.stats.activity_rows` | 50 | 0–1000 | Recent crawl/archive commits `GET /stats` lists as activity |
 | `ingest.bodies.cache_max_mb` | 512 | 0–100000 | Size the issue body cache is trimmed back to, least recently read first; saved issues' bodies are always kept (0 = keep only those) |

@@ -372,3 +372,40 @@ func TestDifficultyScoresMatchClassifier(t *testing.T) {
 		t.Errorf("difficultyScores covers %d difficulties, want every one but UNCLASSIFIED", len(difficultyScores))
 	}
 }
+
+// Hiding non-actionable issues takes them out of every order, and the shuffled
+// feeds move on to the repository's next issue instead of losing the
+// repository. The issue's own page still has it, with the reason.
+func TestHideNotActionable(t *testing.T) {
+	f := newFilterFixture(t)
+	ctx := context.Background()
+	day := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	both := f.repo(t, 1, "Go")
+	only := f.repo(t, 2, "Go")
+	pinned := f.issue(t, both, 1, "BEGINNER", 2, 0, day.Add(time.Hour))
+	task := f.issue(t, both, 2, "BEGINNER", 2, 0, day)
+	roadmap := f.issue(t, only, 1, "UNCLASSIFIED", nil, 0, day)
+	for id, reason := range map[int]string{pinned: "pinned", roadmap: "tracking"} {
+		if err := f.pool.Exec(ctx, `UPDATE issues SET not_actionable = $2 WHERE id = $1`, id, reason); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for _, sort := range []Sort{SortEasiest, SortNewest, SortShuffle} {
+		got := f.walk(t, Filters{Sort: sort, HideNotActionable: true, Limit: 10})
+		if !slices.Equal(got, []int{task}) {
+			t.Errorf("%s, hidden: %v, want only the task %d", sort, got, task)
+		}
+	}
+	if got := f.walk(t, Filters{Sort: SortShuffle, Limit: 10}); !slices.Equal(got, []int{pinned, roadmap}) {
+		t.Errorf("shuffle, shown: %v, want %v", got, []int{pinned, roadmap})
+	}
+
+	one, err := f.svc.GetIssue(ctx, pinned)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if one.NotActionable == nil || *one.NotActionable != "pinned" {
+		t.Errorf("the issue's own page: not_actionable = %v, want pinned", one.NotActionable)
+	}
+}

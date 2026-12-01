@@ -13,10 +13,11 @@ import (
 	"github.com/dizziedbliss/skillissues/internal/settings"
 )
 
-// pathBase carries the catalog's walk settings into a path's issue picks.
-func (h *handlers) pathBase() issue.Filters {
-	cfg := h.live.Current()
+// catalogBase is the settings every issue list made for someone carries (a
+// path's picks, recommendations): what it hides, and how it walks the catalog.
+func catalogBase(cfg *settings.Snapshot) issue.Filters {
 	return issue.Filters{
+		HideNotActionable:   cfg.Bool(settings.IssuesHideNotActionable),
 		RareLanguageBelow:   cfg.Int(settings.IssuesRareLanguageThreshold),
 		LanguageCountTTL:    cfg.Seconds(settings.IssuesLanguageCountTTLSeconds),
 		RareProbe:           cfg.Millis(settings.IssuesRareProbeMs),
@@ -61,7 +62,7 @@ func (h *handlers) startPath(w http.ResponseWriter, r *http.Request) {
 		Beginner:     cfg.Int(settings.PathsBeginnerSteps),
 		Intermediate: cfg.Int(settings.PathsIntermediateSteps),
 		PickPages:    cfg.Int(settings.PathsPickPages),
-	}, h.pathBase())
+	}, catalogBase(cfg))
 	h.respondPath(w, r, userID, p, err, http.StatusCreated)
 }
 
@@ -73,7 +74,8 @@ func (h *handlers) swapPathStep(w http.ResponseWriter, r *http.Request) {
 		middleware.RespondError(w, http.StatusNotFound, "no such step")
 		return
 	}
-	p, err := h.pathSvc.Swap(r.Context(), userID, pos, h.live.Current().Int(settings.PathsPickPages), h.pathBase())
+	cfg := h.live.Current()
+	p, err := h.pathSvc.Swap(r.Context(), userID, pos, cfg.Int(settings.PathsPickPages), catalogBase(cfg))
 	h.respondPath(w, r, userID, p, err, http.StatusOK)
 }
 
