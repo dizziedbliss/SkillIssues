@@ -246,6 +246,7 @@ These `data-ui` attributes are stable. Select them as `[data-ui="card"]`.
 | `filters`, `difficulty`, `pager` | The filter panel, the difficulty buttons, the page numbers. |
 | `card`, `card-title`, `card-repo`, `chips`, `tech` | An issue in a list: the card, its title, its repository, its labels, its repository's languages. |
 | `button`, `button-primary`, `bookmark` | Buttons, the main one on a page, the save bookmark. |
+| `loading-cards`, `loading-line` | While a list of issues loads: the placeholder cards, or the moving line over the old ones. |
 | `issue`, `issue-body` | An issue's page, its description. |
 | `profile-header`, `level`, `stat` | A profile's top band (yours and public ones), the level with its bar, one of the numbers under it. |
 | `language-level`, `badge`, `quest` | On a profile: one language's level, a badge (`data-ui-state="earned"` or `"locked"`), a quest (`data-ui-state="open"` or `"done"`). |

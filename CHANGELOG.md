@@ -21,6 +21,10 @@ when something people or the API relied on works differently, MINOR for new feat
 
 ### Fixed
 
+- **Work on it in the desktop app** now always offers the download when the app doesn't take over, with
+  a line on what the app does. Before, the system's own "can't open this" dialog could stop it showing.
+- Changing the filters, sort or page in Explore and search shows that new results are loading, and no
+  longer flashes "No open issues match" while they load.
 - For you no longer shows an issue twice, or skips one, as you page through it. An issue's recent views
   now count from the next day, so the feed's order holds steady all day.
 
