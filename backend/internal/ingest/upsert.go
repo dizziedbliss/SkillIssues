@@ -67,10 +67,16 @@ func writeIssueTx(ctx context.Context, tx pgx.Tx, repoID int, issue github.Graph
 		return false, fmt.Errorf("ingest: issue #%d has no updatedAt from GitHub", issue.Number)
 	}
 
+	notActionable, err := triageOf(ctx, tx, repoID, issue.Number, SanitizeText(issue.Title), labels, issue.Pinned, issue.SubIssues)
+	if err != nil {
+		return false, err
+	}
+
 	args := []any{
 		issue.DatabaseID, repoID, issue.Number, SanitizeText(issue.Title), issue.URL, issue.State,
 		difficultyScore, difficulty, skills, tech, tags,
 		labels, issue.CommentsCount, createdAt, updatedAt, author, issue.Assignees,
+		notActionable, issue.Pinned, issue.SubIssues,
 	}
 
 	if mode == updateIfNewer {
@@ -81,7 +87,8 @@ func writeIssueTx(ctx context.Context, tx pgx.Tx, repoID int, issue github.Graph
 				github_id = $1, title = $4, url = $5, state = $6,
 				difficulty_score = $7, difficulty = $8, required_skills = $9, technologies = $10, learning_tags = $11,
 				labels = $12, comments = $13, updated_at = $14, last_synced_at = now(), author = $15,
-				assignees = COALESCE($16, assignees)
+				assignees = COALESCE($16, assignees),
+				not_actionable = $17, is_pinned = COALESCE($18, is_pinned), sub_issues = COALESCE($19, sub_issues)
 			 WHERE repository_id = $2 AND number = $3 AND updated_at < $14`,
 			append(append([]any{}, args[:13]...), args[14:]...)...)
 		return tag.RowsAffected() > 0, err
@@ -95,9 +102,10 @@ func writeIssueTx(ctx context.Context, tx pgx.Tx, repoID int, issue github.Graph
 		`INSERT INTO issues (
 			github_id, repository_id, number, title, url, state,
 			difficulty_score, difficulty, required_skills, technologies, learning_tags,
-			labels, comments, created_at, updated_at, author, assignees
+			labels, comments, created_at, updated_at, author, assignees,
+			not_actionable, is_pinned, sub_issues
 		 )
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
 		 ON CONFLICT (repository_id, number) DO UPDATE SET
 			github_id                    = EXCLUDED.github_id,
 			title                        = EXCLUDED.title,
@@ -114,7 +122,10 @@ func writeIssueTx(ctx context.Context, tx pgx.Tx, repoID int, issue github.Graph
 			last_synced_at               = now(),
 			author                       = EXCLUDED.author,
 			-- A source that didn't say keeps what was known.
-			assignees                    = COALESCE(EXCLUDED.assignees, issues.assignees)`+newer,
+			assignees                    = COALESCE(EXCLUDED.assignees, issues.assignees),
+			not_actionable               = EXCLUDED.not_actionable,
+			is_pinned                    = COALESCE(EXCLUDED.is_pinned, issues.is_pinned),
+			sub_issues                   = COALESCE(EXCLUDED.sub_issues, issues.sub_issues)`+newer,
 		args...)
 	return tag.RowsAffected() > 0, err
 }

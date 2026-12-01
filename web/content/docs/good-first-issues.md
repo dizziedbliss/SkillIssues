@@ -4,7 +4,7 @@ slug: /docs/good-first-issues
 section: Guides
 summary: How to tell an issue you can finish from one that will stall, what the checklist on each issue page looks at, and what to do when it warns you.
 draft: false
-updated: 2026-10-21
+updated: 2026-12-01
 ---
 
 A good first issue is one you can understand, finish and get merged. A label helps, but it isn't enough on its own. Before you start, spend five minutes checking the issue. It saves you a week of work that never lands.
@@ -28,6 +28,19 @@ A good first issue is one you can understand, finish and get merged. A label hel
 - **It needs a decision, not code.** "Should we support X?" is a question for the maintainers.
 - **The difficulty is unranked.** Nobody has said how hard it is. Read the code it touches before you commit. See [Difficulty ratings](/docs/difficulty-ratings).
 
+## Posts that aren't tasks
+
+Some open issues are there to be read, not fixed. SkillIssues recognises them from GitHub's pinned state, sub-issues, labels and title, as of its latest read of the repository:
+
+- **Pinned posts.** Pinned on GitHub, or labelled "pinned".
+- **Announcements and tips.** Labelled "announcement", "news" or "psa", or titled like "TIP: …".
+- **Roadmaps and tracking issues.** Issues with sub-issues, ones labelled "meta", "epic", "tracking", "roadmap" or "umbrella", titles such as "Roadmap" or "[Meta] …", and Renovate's dependency dashboard.
+- **Closed out.** Labelled "wontfix", "duplicate" or "invalid" but still open.
+
+The checklist says so on the issue's page, and SkillIssues can also leave them out of every list. The rules read only those signs, so a few slip through: if you find one, [report it](/docs/reporting).
+
+In **For you**, issues not updated for 180 days come after fresher ones: each batch of the feed shows its recently updated issues first.
+
 ## The checklist on each issue page
 
 Every issue page has a **Good place to start?** box. It reads the issue as GitHub has it right now, in your browser, and marks each point **+** (fine), **!** (look before you start) or **?** (it couldn't tell, usually because GitHub limited how often your browser can ask).
@@ -41,6 +54,8 @@ Every issue page has a **Good place to start?** box. It reads the issue as GitHu
 | No open pull request | No open pull request references the issue on its timeline. |
 | Active recently | Updated in the last 180 days. |
 | A short discussion | 10 comments or fewer. |
+
+A post that isn't a task (above) gets a **!** of its own, and the box tells you to choose another.
 
 The box says "Looks like a good place to start" only when every point is fine. A **!** isn't a "no". It's a thing to check, and the warning says how.
 

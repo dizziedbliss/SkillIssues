@@ -33,6 +33,8 @@ export interface Issue {
   assignees: number | null;
   /** The repository's contributing guide on GitHub; null when it has none or it isn't read yet. */
   contributing_url: string | null;
+  /** Why this isn't a task anyone can pick up; null for a task. Lists may leave these out. */
+  not_actionable: "pinned" | "announcement" | "tracking" | "closed_out" | null;
   /** Someone on SkillIssues said they're working on it. */
   claimed: boolean;
   /** How the repository's latest merges went; null until enough were read. */

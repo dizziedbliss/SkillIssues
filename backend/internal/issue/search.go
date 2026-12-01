@@ -34,6 +34,10 @@ type Issue struct {
 	// ContributingURL is the repository's contributing guide on GitHub; null
 	// when it has none or the crawl hasn't read it yet.
 	ContributingURL *string `json:"contributing_url"`
+	// NotActionable is why the issue is not a task anyone can pick up
+	// (sync.Triage: pinned, announcement, tracking, closed_out); null for a
+	// task. Lists may leave these out; the issue's own page says why.
+	NotActionable *string `json:"not_actionable"`
 	// Claimed: someone on SkillIssues said they are working on it.
 	Claimed bool `json:"claimed"`
 	// Health is how the repository's latest merges went; nil until the
@@ -88,6 +92,9 @@ type Filters struct {
 	Unassigned   bool     // only issues nobody is assigned to (unknown counts as unassigned)
 	CommentsMin  *int
 	CommentsMax  *int
+	// HideNotActionable is api.issues.hide_not_actionable: leave out pinned
+	// posts, announcements, trackers and closed-out issues (sync.Triage).
+	HideNotActionable bool
 
 	// RareLanguageBelow is api.issues.rare_language_threshold for this
 	// request: BrowseIssues reads a language with fewer open issues than this
@@ -195,7 +202,8 @@ const baseIssueSelect = `
 	       r.full_name, r.url, COALESCE(r.description, ''),
 	       COALESCE(r.language, ''), r.stars, COALESCE(r.license, ''),
 	       i.updated_at, COALESCE(i.created_at::text, ''), i.created_at, i.repository_id, i.assignees,
-	       r.contributing_url, r.health_sampled, r.health_outside, r.health_median_merge_hours
+	       r.contributing_url, r.health_sampled, r.health_outside, r.health_median_merge_hours,
+	       i.not_actionable
 	FROM issues i
 	JOIN repositories r ON r.id = i.repository_id
 `
@@ -214,6 +222,7 @@ func scanIssue(rows pgx.Rows) (Issue, error) {
 		&it.Language, &it.Stars, &it.License,
 		&it.updated, &it.CreatedAt, &created, &it.RepositoryID, &it.Assignees,
 		&it.ContributingURL, &it.healthSampled, &it.healthOutside, &it.healthMedianHours,
+		&it.NotActionable,
 	)
 	if created != nil {
 		it.created = *created
@@ -325,7 +334,8 @@ const savedIssueSelect = `
 	       i.comments, COALESCE(i.author, split_part(r.full_name, '/', 1)),
 	       r.full_name, r.url, COALESCE(r.description, ''),
 	       COALESCE(r.language, ''), r.stars, COALESCE(r.license, ''), i.repository_id, i.assignees,
-	       r.contributing_url, r.health_sampled, r.health_outside, r.health_median_merge_hours
+	       r.contributing_url, r.health_sampled, r.health_outside, r.health_median_merge_hours,
+	       i.not_actionable
 	FROM issues i
 	JOIN repositories r ON r.id = i.repository_id
 `
@@ -342,6 +352,7 @@ func scanSavedIssue(rows pgx.Rows) (Issue, error) {
 		&it.Repository, &it.RepositoryURL, &it.RepositoryDescription,
 		&it.Language, &it.Stars, &it.License, &it.RepositoryID, &it.Assignees,
 		&it.ContributingURL, &it.healthSampled, &it.healthOutside, &it.healthMedianHours,
+		&it.NotActionable,
 	)
 	return it, err
 }

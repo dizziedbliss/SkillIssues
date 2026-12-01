@@ -54,9 +54,12 @@ type ForYouRules struct {
 	WeightFit    float64 // exponents on the three parts
 	WeightDoable float64
 	WeightNeed   float64
-	ExposureHalf float64       // times shown at which Need's exposure part halves
-	ChunkTTL     time.Duration // how long a drawn chunk is kept
-	Now          time.Time
+	ExposureHalf float64 // times shown at which Need's exposure part halves
+	// QuietDays: an issue not updated for this long goes below the fresher
+	// ones of its chunk, whatever it scores. 0 draws no such line.
+	QuietDays int
+	ChunkTTL  time.Duration // how long a drawn chunk is kept
+	Now       time.Time
 }
 
 // ForYouStore keeps what the feed shares between requests: drawn chunks, and
@@ -232,8 +235,15 @@ func forYouScore(it *Issue, v *ForYouViewer, r *ForYouRules, shown int) (float64
 // when Randomness is 1, and sharpens towards a plain ranking below it.
 func drawForYou(items []Issue, v *ForYouViewer, r *ForYouRules, seed int64, shown map[int]int) []Issue {
 	type keyed struct {
-		it  Issue
-		key float64
+		it    Issue
+		key   float64
+		quiet bool
+	}
+	// Measured from the start of the day, so a chunk drawn again later the
+	// same day comes out in the same order.
+	var line time.Time
+	if r.QuietDays > 0 {
+		line = r.Now.UTC().Truncate(24*time.Hour).AddDate(0, 0, -r.QuietDays)
 	}
 	ks := make([]keyed, len(items))
 	for i := range items {
@@ -241,9 +251,13 @@ func drawForYou(items []Issue, v *ForYouViewer, r *ForYouRules, seed int64, show
 		it := items[i]
 		it.ForYou = reasons
 		u := forYouUniform(seed, it.ID)
-		ks[i] = keyed{it, math.Log(math.Max(score, 1e-9)) + r.Randomness*-math.Log(-math.Log(u))}
+		quiet := !it.updated.IsZero() && it.updated.Before(line)
+		ks[i] = keyed{it, math.Log(math.Max(score, 1e-9)) + r.Randomness*-math.Log(-math.Log(u)), quiet}
 	}
 	sort.SliceStable(ks, func(a, b int) bool {
+		if ks[a].quiet != ks[b].quiet {
+			return ks[b].quiet
+		}
 		if ks[a].key != ks[b].key {
 			return ks[a].key > ks[b].key
 		}
@@ -345,7 +359,7 @@ func (s *Service) forYouChunk(ctx context.Context, f Filters, at *Cursor, v *For
 	h := fnv.New64a()
 	_, _ = h.Write(filterKey)
 	key := "fy:" + strconv.FormatInt(at.Seed, 36) + ":" + strconv.FormatUint(h.Sum64(), 36) + ":" +
-		strconv.Itoa(at.Key) + ":" + strconv.Itoa(at.ID) + ":" + strconv.FormatBool(at.Wrapped) + ":" + strconv.Itoa(r.Pool)
+		strconv.Itoa(at.Key) + ":" + strconv.Itoa(at.ID) + ":" + strconv.FormatBool(at.Wrapped) + ":" + strconv.Itoa(r.Pool) + ":" + strconv.Itoa(r.QuietDays)
 	if s.forYou != nil {
 		if data := s.forYou.GetChunk(ctx, key); data != nil {
 			var c forYouChunk
@@ -451,12 +465,12 @@ func decodeForYou(parts []string) (Cursor, error) {
 // never the per-request settings or the page size.
 type forYouFilterKey struct {
 	Difficulties, Languages, Labels, Topics, Tech, Repos, Owners []string
-	Unassigned                                                   bool
+	Unassigned, HideNotActionable                                bool
 	CommentsMin, CommentsMax                                     *int
 }
 
 func (f Filters) cacheable() forYouFilterKey {
-	return forYouFilterKey{f.Difficulties, f.Languages, f.Labels, f.Topics, f.Tech, f.Repos, f.Owners, f.Unassigned, f.CommentsMin, f.CommentsMax}
+	return forYouFilterKey{f.Difficulties, f.Languages, f.Labels, f.Topics, f.Tech, f.Repos, f.Owners, f.Unassigned, f.HideNotActionable, f.CommentsMin, f.CommentsMax}
 }
 
 // loadInOrder loads issues by id, in that order; one deleted since is skipped.

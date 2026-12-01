@@ -77,6 +77,16 @@ since the last completed pass (open issues updated since, upserted; issues close
 - **Disk guards are live settings:** `ingest.max_db_size_mb` (stop enqueuing and claiming) and
   `ingest.max_pages_per_repo` (cap the Deep Diver regardless of `hasNextPage`). The host is 40 GB.
 
+## Triage (`triage.go`)
+
+`writeIssueTx` stores `sync.Triage`'s answer in `issues.not_actionable`. A source that doesn't say
+whether an issue is pinned or has sub-issues (GH Archive) keeps and is judged on the stored values.
+Pinning doesn't make a freshness pass fetch an issue, so each pass's first page also reads
+`pinnedIssues` and corrects the stored ones (`syncPinnedTx`). Sub-issue counts only arrive with the issue.
+**Change a rule → bump `sync.TriageVersion`**: `RetriageBatch` then re-reads every stored issue,
+`ingest.triage.batch_size` a cycle, writing only rows whose answer changes (stamping every row would
+rewrite the table).
+
 ## Discovery (`discovery.go`, off by default)
 
 Searches `stars:>=min_stars fork:false archived:false pushed:<window>`; stores what passes

@@ -39,14 +39,7 @@ func (h *handlers) getRecommendations(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	base := issue.Filters{
-		RareLanguageBelow:   cfg.Int(settings.IssuesRareLanguageThreshold),
-		LanguageCountTTL:    cfg.Seconds(settings.IssuesLanguageCountTTLSeconds),
-		RareProbe:           cfg.Millis(settings.IssuesRareProbeMs),
-		ShuffleWalkMaxRepos: cfg.Int(settings.IssuesShuffleWalkMaxRepos),
-		ShuffleWalkBudget:   cfg.Millis(settings.IssuesShuffleWalkBudgetMs),
-	}
-	candidates, err := h.issueSvc.RecommendationCandidates(r.Context(), base,
+	candidates, err := h.issueSvc.RecommendationCandidates(r.Context(), catalogBase(cfg),
 		p.PreferredLanguages, p.TargetLevel, limit, cfg.Int(settings.RecommendationsCandidatePool))
 	if err != nil {
 		respondIssueQueryError(w, r, err)

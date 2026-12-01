@@ -144,6 +144,16 @@ var (
 		Help: "Coordinator cycle step failures, by step.",
 	}, []string{"step"})
 
+	IngestTriageRows = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "ingest_triage_rows_total",
+		Help: "Stored issues whose triage the backfill changed, by the new result (task, or why it is not actionable).",
+	}, []string{"result"})
+
+	IngestTriageLastID = prometheus.NewGauge(prometheus.GaugeOpts{
+		Name: "ingest_triage_last_id",
+		Help: "The highest issue id the triage backfill has read; it stops moving when the walk is done.",
+	})
+
 	IngestJobs = prometheus.NewGaugeVec(prometheus.GaugeOpts{
 		Name: "ingest_jobs",
 		Help: "Rows in ingest_jobs by job type and status, as of the last refresh.",
@@ -332,6 +342,6 @@ func RegisterIngest() {
 		DiscoveryWindowOutcomes, DiscoveryRepositories, DiscoveryWindowsTruncated, DiscoveryWindows,
 		DiscoveryLastSweepCompleted, RepositoryIdentityConflicts,
 		ArchiveHourOutcomes, ArchiveIssueEvents, ArchiveHours, ArchiveLagSeconds, ArchiveFallback, ArchiveCandidates,
-		BodyFetches, PRSyncReads, XPEventsWritten,
+		BodyFetches, PRSyncReads, XPEventsWritten, IngestTriageRows, IngestTriageLastID,
 	)
 }

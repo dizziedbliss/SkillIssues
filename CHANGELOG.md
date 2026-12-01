@@ -10,6 +10,15 @@ when something people or the API relied on works differently, MINOR for new feat
 
 ## [Unreleased]
 
+### Added
+
+- The issue page's checklist says when an issue is a pinned post, an announcement, a roadmap or
+  tracking issue, or labelled won't fix or duplicate, and no longer calls it a good place to start.
+
+### Changed
+
+- For you puts issues that haven't been updated for six months below fresher ones.
+
 ### Fixed
 
 - For you no longer shows an issue twice, or skips one, as you page through it. An issue's recent views

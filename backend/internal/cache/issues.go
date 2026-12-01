@@ -12,20 +12,29 @@ const (
 	searchKeyPrefix = "issues:search:"
 )
 
+// hotKey keeps the page built with non-actionable issues hidden apart from the
+// one built with them, so switching the setting takes effect at once.
+func hotKey(hidden bool) string {
+	if hidden {
+		return hotIssuesKey + ":hidden"
+	}
+	return hotIssuesKey
+}
+
 // SetHotIssues caches the default hot issues payload.
-func (c *Client) SetHotIssues(ctx context.Context, data []byte, ttl time.Duration) {
+func (c *Client) SetHotIssues(ctx context.Context, hidden bool, data []byte, ttl time.Duration) {
 	if c == nil || c.rdb == nil {
 		return
 	}
-	c.set(ctx, hotIssuesKey, data, ttl)
+	c.set(ctx, hotKey(hidden), data, ttl)
 }
 
 // GetHotIssues returns the cached hot issues payload or nil on miss.
-func (c *Client) GetHotIssues(ctx context.Context) []byte {
+func (c *Client) GetHotIssues(ctx context.Context, hidden bool) []byte {
 	if c == nil || c.rdb == nil {
 		return nil
 	}
-	return c.get(ctx, hotIssuesKey)
+	return c.get(ctx, hotKey(hidden))
 }
 
 // CacheSearchKey creates a deterministic key for one signed-out catalog or
