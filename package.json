@@ -1,10 +1,19 @@
 {
   "name": "skillissues",
   "private": true,
-  "description": "Workspace root — see CLAUDE.md. `npm ci` here installs web, desktop and packages/* together so the shared packages/* resolve as real node_modules symlinks instead of the previous per-package relative-import hack.",
+  "description": "Workspace root \u2014 see CLAUDE.md. `npm ci` here installs web, desktop and packages/* together so the shared packages/* resolve as real node_modules symlinks instead of the previous per-package relative-import hack.",
   "workspaces": [
     "web",
     "desktop",
     "packages/*"
-  ]
+  ],
+  "overrides": {
+    "tar": "8.1.12",
+    "cross-spawn": "7.1.2",
+    "minimatch@>=7.0.0": "11.0.21",
+    "plist": "5.2.2",
+    "semver@>=7.0.0 <7.8.6": "7.8.6",
+    "semver@>=6.0.0 <6.3.2": "6.3.2",
+    "semver@<5.7.3": "5.7.3"
+  }
 }
