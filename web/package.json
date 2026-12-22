@@ -22,7 +22,7 @@
     "markdown-it": "15.0.3",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-router": "8.4.0"
+    "react-router": "8.5.5"
   },
   "devDependencies": {
     "@types/markdown-it": "14.1.2",
@@ -30,6 +30,6 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.1.1",
     "typescript": "7.0.2",
-    "vite": "8.2.4"
+    "vite": "8.2.6"
   }
 }
